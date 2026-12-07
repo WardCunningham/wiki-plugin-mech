@@ -884,29 +884,21 @@ function listen_emit({ elem, command, args, body, state }) {
   const handler = listen
   handler.action = 'publishSourceData'
   handler.id = elem.id
-  if (window.listenBlockListener != null) {
-    window.removeEventListener('message', window.listenBlockListener)
-  }
-  window.listenBlockListener = listen
   window.addEventListener('message', listen)
   $('.main').on('thumb', (evt, thumb) => console.log('jquery', { evt, thumb }))
   state.api.status(elem, command, ` ⇒ ready`)
 
   function listen(event) {
-    console.log({ event })
+    if (!document.getElementById(handler.id)) return window.removeEventListener('message', listen)
     const { data } = event
     if (data.action == 'publishSourceData' && (data.name == topic || data.topic == topic)) {
       count++
       handler.count = count
       if (state.debug) console.log({ count, data })
-      if (count <= 100) {
-        const now = Date.now()
-        const elapsed = now - recent
-        recent = now
-        state.api.status(elem, command, ` ⇒ ${count} events, ${elapsed} ms`)
-      } else {
-        window.removeEventListener('message', listen)
-      }
+      const now = Date.now()
+      const elapsed = now - recent
+      recent = now
+      state.api.status(elem, command, ` ⇒ ${count} events, ${elapsed} ms`)
       if (body) {
         state.title = data.title || 'unknown'
         run(body, state, 'listen')
